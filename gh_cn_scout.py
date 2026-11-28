@@ -130,7 +130,7 @@ def main():
     print(f"\n✅ 采集完成，共 {len(raw_list)} 条，已保存到 {OUTPUT_JSON}")
     print("审核流程：读 README → 翻译理解 → 写 zh_desc → 看 Release 安装包填 platform / framework / ui_lang → is_passed 改为 true")
 
+    except Exception as err:
+    print(f"\n❌ 出错啦：{err}")
 
-if __name__ == "__main__":
-    main()
-#（注：内容由AI生成）
+   input("\n按回车关闭窗口……")
