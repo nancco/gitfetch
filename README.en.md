@@ -97,5 +97,9 @@ Use the tool for a quick shortcut, or read the official docs if you want to lear
 
 ## ⭐ Star if Useful
 
+1.✅ Recommended: Web version. Open html-maker.html directly, no environment setup required.
+
+2.⚠️ Python scripts are for advanced users only. Python environment required, not recommended for beginners.
+
 Built for beginners who have been crushed by file extensions and README writing, to lower the barrier and keep the motivation going.
 If this little tool helps you, feel free to leave a Star to support future updates!
