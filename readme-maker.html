@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>README 生成器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0f1115; color: #e8eaed; min-height: 100vh; padding: 24px 16px 40px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 21px; font-weight: 700; }
+  .desc { font-size: 13px; color: #9aa0a6; margin-top: 8px; line-height: 1.6; }
+  .lang-btn {
+    border: 1px solid #3c4043; background: #1a1d23; color: #e8eaed;
+    border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+
+  .box { background: #1a1d23; border: 1px solid #262a31; border-radius: 14px; padding: 16px; margin-top: 18px; }
+  label { display: block; font-size: 12px; color: #9aa0a6; margin-bottom: 8px; }
+  input[type="text"], textarea, select {
+    width: 100%; padding: 13px 14px; font-size: 15px; border-radius: 10px;
+    border: 1px solid #30343b; background: #0f1115; color: #e8eaed; outline: none;
+  }
+  select { cursor: pointer; }
+  .preset-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .preset-row select { flex: 1; min-width: 160px; }
+  .preset-row .btn { flex: 0 0 auto; }
+  textarea { min-height: 160px; resize: vertical; font-size: 14px; line-height: 1.6; }
+  input[type="text"]:focus, textarea:focus { border-color: #3484ed; }
+
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 140px; }
+  .sub { margin-top: 14px; }
+
+  /* 链接行 */
+  .link-row { display: grid; grid-template-columns: 1fr 1fr 38px; gap: 8px; margin-bottom: 8px; }
+  .link-row input { padding: 10px 12px; font-size: 14px; }
+  .del-link {
+    border: 1px solid #30343b; background: transparent; color: #f28b82;
+    border-radius: 10px; font-size: 16px; cursor: pointer;
+  }
+  .del-link:active { background: #262a31; }
+  .mini-btn {
+    border: 1px solid #30343b; background: transparent; color: #c9ccd1;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; cursor: pointer;
+  }
+
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #c9ccd1; cursor: pointer; }
+  .check input { width: 16px; height: 16px; accent-color: #3484ed; }
+
+  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .btn {
+    flex: 1; min-width: 130px; text-align: center; font-size: 14px; cursor: pointer;
+    border-radius: 10px; padding: 13px 12px; border: 1px solid #30343b; background: transparent; color: #c9ccd1;
+  }
+  .btn-primary { background: #3484ed; border-color: #3484ed; color: #fff; font-weight: 600; }
+
+  .status { margin-top: 12px; font-size: 13px; line-height: 1.6; }
+  .err { color: #f28b82; }
+  .ok { color: #81c995; }
+
+  .preview-box { margin-top: 16px; }
+  .preview-title { font-size: 12px; color: #9aa0a6; margin-bottom: 8px; }
+  .preview {
+    border: 1px solid #262a31; border-radius: 12px; padding: 16px; background: #0f1115;
+    font-size: 14px; line-height: 1.7; min-height: 120px; overflow: auto;
+  }
+  .preview h1 { font-size: 20px; margin: 8px 0; }
+  .preview h2 { font-size: 16px; margin: 12px 0 6px; }
+  .preview h3 { font-size: 14px; margin: 10px 0 6px; }
+  .preview p { margin: 6px 0; }
+  .preview ul { margin: 6px 0 6px 20px; }
+  .preview code { background: #23262d; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+  .preview pre { background: #23262d; border-radius: 8px; padding: 10px; overflow: auto; margin: 8px 0; }
+
+  .back { margin-top: 18px; font-size: 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .back a { color: #8ab4f8; text-decoration: none; }
+  .back .sep { color: #3c4043; }
+  .tips { margin-top: 20px; font-size: 12px; color: #7b8087; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head-row">
+    <div>
+      <h1 data-i18n="title">README 生成器</h1>
+      <div class="desc" data-i18n="desc">填写项目信息，一键导出 README.md；不想填的部分留空即可，不会生成空内容。</div>
+    </div>
+    <button class="lang-btn" id="langToggle">EN</button>
+  </div>
+
+  <div class="box">
+    <div class="row">
+      <div>
+        <label data-i18n="labelName">项目名称</label>
+        <input type="text" id="projName" data-i18n-placeholder="placeholderName" placeholder="例如 repo-scout" autocomplete="off">
+      </div>
+      <div>
+        <label data-i18n="labelDesc">简短介绍</label>
+        <input type="text" id="projDesc" data-i18n-placeholder="placeholderDesc" placeholder="一句话说明项目是做什么的" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="sub">
+      <label data-i18n="labelBody">正文内容（支持 Markdown）</label>
+      <textarea id="bodyInput" data-i18n-placeholder="placeholderBody" placeholder="功能说明、使用步骤、文件清单……"></textarea>
+    </div>
+
+    <div class="sub">
+      <label data-i18n="linkList">链接列表（选填）</label>
+      <div id="linkContainer"></div>
+      <button class="mini-btn" id="addLinkBtn" data-i18n="addLink">+ 添加一行链接</button>
+    </div>
+
+    <div class="sub">
+      <label class="check">
+        <input type="checkbox" id="enableDisclaimer">
+        <span data-i18n="disclaimerToggle">启用免责声明（可自行编辑）</span>
+      </label>
+      <textarea id="disclaimerBox" data-i18n-placeholder="placeholderDisclaimer" placeholder="勾选后，这里写的内容才会进入 README；不勾选则完全不输出" style="min-height: 90px; margin-top: 10px;"></textarea>
+    </div>
+
+    <div class="sub">
+      <label data-i18n="presetLabel">预设模板</label>
+      <div class="preset-row">
+        <select id="presetSelect"></select>
+        <button class="btn" id="loadDemoBtn" data-i18n="btnLoadDemo">载入所选模板</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="clearBtn" data-i18n="btnClear">清空全部</button>
+      <button class="btn btn-primary" id="downloadBtn">⬇ <span data-i18n="btnDownload">下载 README.md</span></button>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="preview-box">
+    <div class="preview-title" data-i18n="previewTitle">实时预览</div>
+    <div class="preview" id="preview"></div>
+  </div>
+
+  <div class="back">
+    <a href="index.html" data-i18n="backHome">← 返回直达工具</a>
+    <span class="sep">|</span>
+    <a href="https://github.com/your-name/repo-scout" target="_blank" rel="noopener" data-i18n="viewSource">查看源码（GitHub 仓库）</a>
+  </div>
+
+  <div class="tips" data-i18n="tips">文件只在你的浏览器本地生成，不会上传到任何服务器。</div>
+</div>
+
+<script>
+const I18N = {
+  zh: {
+    title: "README 生成器",
+    desc: "填写项目信息，一键导出 README.md；不想填的部分留空即可，不会生成空内容。",
+    labelName: "项目名称",
+    placeholderName: "例如 repo-scout",
+    labelDesc: "简短介绍",
+    placeholderDesc: "一句话说明项目是做什么的",
+    labelBody: "正文内容（支持 Markdown）",
+    placeholderBody: "功能说明、使用步骤、文件清单……",
+    linkList: "链接列表（选填）",
+    addLink: "+ 添加一行链接",
+    disclaimerToggle: "启用免责声明（可自行编辑）",
+    placeholderDisclaimer: "勾选后，这里写的内容才会进入 README；不勾选则完全不输出",
+    btnLoadDemo: "载入所选模板",
+    presetLabel: "预设模板（选一套后点载入）",
+    btnClear: "清空全部",
+    btnDownload: "下载 README.md",
+    previewTitle: "实时预览",
+    backHome: "← 返回直达工具",
+    viewSource: "查看源码（GitHub 仓库）",
+    tips: "文件只在你的浏览器本地生成，不会上传到任何服务器。",
+    errEmpty: "内容还是空的，填一点东西再生成文件。",
+    downloaded: "已开始下载 ✓",
+    linksTitle: "链接",
+    disclaimerTitle: "免责说明",
+    demoName: "repo-scout",
+    demoDesc: "懒人工具箱，专为新手准备",
+    demoBody: "## ✨ 功能\n- 采集脚本：搜寻开源独立客户端项目\n- 链接直达页：一键跳转 Release\n- HTML 生成器：粘贴代码导出 .html，不用改后缀\n- README 生成器：快速拼装项目说明\n\n## 📖 使用\n1. 在本地浏览器直接打开网页即可使用\n2. 所有处理均在本地完成，不上传任何数据",
+    demoLinkTitle: "GitHub 仓库",
+    demoLinkUrl: "https://github.com/your-name/repo-scout",
+    demoDisclaimer: "本工具仅作学习、自用。作者不对工具使用产生的任何问题承担责任；开源分享，随意使用。",
+    presetNames: {
+      toolkit: "懒人工具箱 / 工具站",
+      software: "开源软件 / 桌面客户端",
+      webpage: "个人网页 / 小站点",
+      script: "Python 脚本小工具"
+    },
+    presets: {
+      toolkit: {
+        name: "repo-scout",
+        desc: "懒人工具箱，专为新手准备",
+        body: "## ✨ 功能\n- 采集脚本：搜寻开源独立客户端项目\n- 链接直达页：一键跳转 Release\n- HTML 生成器：粘贴代码导出 .html，不用改后缀\n- README 生成器：快速拼装项目说明\n\n## 📖 使用\n1. 在本地浏览器直接打开网页即可使用\n2. 所有处理均在本地完成，不上传任何数据",
+        links: [{ title: "GitHub 仓库", url: "https://github.com/your-name/repo-scout" }],
+        disclaimer: "本工具仅作学习、自用。作者不对工具使用产生的任何问题承担责任；开源分享，随意使用。"
+      },
+      software: {
+        name: "my-app",
+        desc: "一款开源的桌面小工具，开箱即用",
+        body: "## ✨ 功能\n- 支持常见的日常操作\n- 界面简洁，无需复杂配置\n- 纯本地运行，不上传个人数据\n\n## 📥 下载安装\n1. 打开 Releases 页面\n2. 下载对应系统的安装包\n3. 解压 / 安装后即可使用\n\n## 📖 使用\n- 首次打开按提示完成基础设置\n- 更多说明见仓库内示例文档",
+        links: [{ title: "Releases 下载", url: "https://github.com/your-name/my-app/releases" }],
+        disclaimer: "本软件开源分享，仅供学习与个人使用，使用风险由使用者自行承担。"
+      },
+      webpage: {
+        name: "my-website",
+        desc: "一个纯静态的个人小网页，可部署到 GitHub Pages",
+        body: "## ✨ 介绍\n- 纯 HTML / CSS / JS，无复杂依赖\n- 浏览器直接打开即可预览\n- 可上传到 GitHub Pages 生成公开链接\n\n## 🚀 部署\n1. 将网页文件上传到 GitHub 仓库\n2. 仓库设置中开启 GitHub Pages\n3. 等待片刻后通过分配的网址访问",
+        links: [{ title: "在线预览", url: "https://your-name.github.io/my-website/" }],
+        disclaimer: "页面内容仅作个人展示与学习交流。"
+      },
+      script: {
+        name: "scout-scripts",
+        desc: "一组本地运行的 Python 脚本小工具",
+        body: "## ✨ 功能\n- 用于检索 GitHub 上的开源软件项目\n- 输出仓库信息与 Release 链接\n- 仅调用公开接口，不爬取普通网页\n\n## 📖 运行\n1. 安装 Python 3\n2. 安装依赖：`pip install -r requirements.txt`\n3. 在终端运行对应脚本即可\n\n## ⚠️ 说明\n- 脚本仅用于检索开源软件，不是通用网页爬虫\n- 网络不佳时可能请求失败",
+        links: [{ title: "GitHub 仓库", url: "https://github.com/your-name/scout-scripts" }],
+        disclaimer: "脚本仅供学习参考，请遵守目标平台的使用条款与相关规定。"
+      }
+    }
+  },
+  en: {
+    title: "README Maker",
+    desc: "Fill in the project info and export a README.md in one click. Leave anything blank and it won't appear.",
+    labelName: "Project name",
+    placeholderName: "e.g. repo-scout",
+    labelDesc: "Short description",
+    placeholderDesc: "One line about what the project does",
+    labelBody: "Body (Markdown supported)",
+    placeholderBody: "Features, usage steps, file list…",
+    linkList: "Link list (optional)",
+    addLink: "+ Add a link",
+    disclaimerToggle: "Enable disclaimer (editable)",
+    placeholderDisclaimer: "Only when checked does this text go into the README; unchecked means it is omitted",
+    btnLoadDemo: "Load selected template",
+    presetLabel: "Preset template (pick one, then load)",
+    btnClear: "Clear all",
+    btnDownload: "Download README.md",
+    previewTitle: "Live preview",
+    backHome: "← Back to link helper",
+    viewSource: "View source (GitHub repo)",
+    tips: "The file is generated locally in your browser and never uploaded to any server.",
+    errEmpty: "Nothing yet — fill in some content first.",
+    downloaded: "Download started ✓",
+    linksTitle: "Links",
+    disclaimerTitle: "Disclaimer",
+    demoName: "repo-scout",
+    demoDesc: "A lazy-person toolkit made for beginners",
+    demoBody: "## ✨ Features\n- Scraper scripts: search indie open-source client projects\n- Link helper: jump straight to Releases\n- HTML maker: paste code, export a .html without editing extensions\n- README maker: assemble a project README quickly\n\n## 📖 Usage\n1. Open the web page directly in your local browser\n2. Everything runs locally; no data is uploaded",
+    demoLinkTitle: "GitHub repo",
+    demoLinkUrl: "https://github.com/your-name/repo-scout",
+    demoDisclaimer: "This tool is for learning and personal use only. The author is not liable for any issues arising from its use. Shared open-source, use freely.",
+    presetNames: {
+      toolkit: "Lazy toolkit / web tools",
+      software: "Open-source app / desktop client",
+      webpage: "Personal webpage / site",
+      script: "Python script tool"
+    },
+    presets: {
+      toolkit: {
+        name: "repo-scout",
+        desc: "A lazy-person toolkit made for beginners",
+        body: "## ✨ Features\n- Scraper scripts: search indie open-source client projects\n- Link helper: jump straight to Releases\n- HTML maker: paste code, export a .html without editing extensions\n- README maker: assemble a project README quickly\n\n## 📖 Usage\n1. Open the web page directly in your local browser\n2. Everything runs locally; no data is uploaded",
+        links: [{ title: "GitHub repo", url: "https://github.com/your-name/repo-scout" }],
+        disclaimer: "This tool is for learning and personal use only. The author is not liable for any issues arising from its use. Shared open-source, use freely."
+      },
+      software: {
+        name: "my-app",
+        desc: "An open-source desktop tool, ready to use out of the box",
+        body: "## ✨ Features\n- Handles common everyday tasks\n- Clean UI, no complex setup required\n- Runs fully locally; no personal data is uploaded\n\n## 📥 Download & install\n1. Open the Releases page\n2. Download the package for your system\n3. Extract / install and run\n\n## 📖 Usage\n- Follow the first-run prompts to finish basic setup\n- See the example docs in the repo for details",
+        links: [{ title: "Releases", url: "https://github.com/your-name/my-app/releases" }],
+        disclaimer: "This software is shared open-source for learning and personal use. Use at your own risk."
+      },
+      webpage: {
+        name: "my-website",
+        desc: "A pure static personal page that can be deployed to GitHub Pages",
+        body: "## ✨ About\n- Plain HTML / CSS / JS, no heavy dependencies\n- Preview directly in the browser\n- Push to GitHub Pages to get a public link\n\n## 🚀 Deploy\n1. Upload the web files to a GitHub repo\n2. Enable GitHub Pages in repo settings\n3. Wait a moment, then visit the assigned URL",
+        links: [{ title: "Live preview", url: "https://your-name.github.io/my-website/" }],
+        disclaimer: "The page is for personal display and learning exchange only."
+      },
+      script: {
+        name: "scout-scripts",
+        desc: "A set of Python scripts that run locally",
+        body: "## ✨ Features\n- Search open-source software projects on GitHub\n- Outputs repo info and Release links\n- Uses public APIs only; does not scrape ordinary web pages\n\n## 📖 Run\n1. Install Python 3\n2. Install dependencies: `pip install -r requirements.txt`\n3. Run the corresponding script in the terminal\n\n## ⚠️ Notes\n- The scripts only search open-source software, not a general web scraper\n- Requests may fail when the network is unstable",
+        links: [{ title: "GitHub repo", url: "https://github.com/your-name/scout-scripts" }],
+        disclaimer: "The scripts are for learning reference only. Please follow the target platform's terms and applicable regulations."
+      }
+    }
+  }
+};
+
+let lang = localStorage.getItem("readme-maker-lang") || "zh";
+const $ = (id) => document.getElementById(id);
+const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+
+/* ---------- 链接行 ---------- */
+function addLinkRow(title = "", url = "") {
+  const div = document.createElement("div");
+  div.className = "link-row";
+  div.innerHTML = `
+    <input type="text" class="link-title" placeholder="https://example.com" autocomplete="off">
+    <input type="text" class="link-url" placeholder="https://example.com" autocomplete="off">
+    <button class="del-link" type="button" aria-label="×">×</button>
+  `;
+  div.querySelector(".link-title").value = title;
+  div.querySelector(".link-url").value = url;
+  div.querySelector(".del-link").onclick = () => { div.remove(); refreshPreview(); };
+  div.querySelectorAll("input").forEach((i) => i.addEventListener("input", refreshPreview));
+  $("linkContainer").appendChild(div);
+}
+
+function collectLinks() {
+  const links = [];
+  $("linkContainer").querySelectorAll(".link-row").forEach((row) => {
+    const title = row.querySelector(".link-title").value.trim();
+    const url = row.querySelector(".link-url").value.trim();
+    if (title && url) links.push({ title, url });
+  });
+  return links;
+}
+
+/* ---------- Markdown ---------- */
+function esc(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+function renderMd(md) {
+  const lines = md.split(/\r?\n/);
+  let html = "", inList = false, inCode = false, codeBuf = [];
+  const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+  for (const raw of lines) {
+    if (raw.trim().startsWith("```")) {
+      if (inCode) { html += "<pre>" + esc(codeBuf.join("\n")) + "</pre>"; codeBuf = []; inCode = false; }
+      else { closeList(); inCode = true; }
+      continue;
+    }
+    if (inCode) { codeBuf.push(raw); continue; }
+    if (/^\s*$/.test(raw)) { closeList(); continue; }
+    let m;
+    if (m = raw.match(/^###\s+(.*)/)) { closeList(); html += "<h3>" + inline(m[1]) + "</h3>"; }
+    else if (m = raw.match(/^##\s+(.*)/)) { closeList(); html += "<h2>" + inline(m[1]) + "</h2>"; }
+    else if (m = raw.match(/^#\s+(.*)/)) { closeList(); html += "<h1>" + inline(m[1]) + "</h1>"; }
+    else if (m = raw.match(/^\s*[-*]\s+(.*)/)) { if (!inList) { html += "<ul>"; inList = true; } html += "<li>" + inline(m[1]) + "</li>"; }
+    else { closeList(); html += "<p>" + inline(raw) + "</p>"; }
+  }
+  closeList();
+  if (inCode) html += "<pre>" + esc(codeBuf.join("\n")) + "</pre>";
+  return html;
+}
+
+/* ---------- 拼装 README ---------- */
+function buildReadme() {
+  const name = $("projName").value.trim();
+  const desc = $("projDesc").value.trim();
+  const body = $("bodyInput").value.trim();
+  const links = collectLinks();
+  const discOn = $("enableDisclaimer").checked;
+  const discText = $("disclaimerBox").value.trim();
+
+  const parts = [];
+  if (name) parts.push("# " + name);
+  if (desc) parts.push("", desc);
+  if (body) parts.push("", body);
+  if (links.length) {
+    parts.push("", "## " + t("linksTitle"));
+    links.forEach((l) => parts.push(`- [${l.title}](${l.url})`));
+  }
+  if (discOn && discText) {
+    parts.push("", "## " + t("disclaimerTitle"), discText);
+  }
+  return parts.join("\n");
+}
+
+function refreshPreview() {
+  $("preview").innerHTML = renderMd(buildReadme());
+}
+
+/* ---------- 下载 ---------- */
+function cleanMdName(raw) {
+  let n = (raw || "").trim().replace(/[\\/:*?"<>|]/g, "-");
+  if (!n) n = "README";
+  n = n.replace(/\.md$/i, "");
+  return n + ".md";
+}
+
+function showStatus(msg, ok) {
+  const el = $("status");
+  el.className = "status " + (ok ? "ok" : "err");
+  el.textContent = msg;
+}
+
+function download() {
+  if (!buildReadme().trim()) {
+    showStatus(t("errEmpty"), false);
+    return;
+  }
+  const blob = new Blob([buildReadme()], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = cleanMdName($("projName").value);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showStatus(t("downloaded"), true);
+}
+
+/* ---------- 预设模板 ---------- */
+function fillPresetOptions() {
+  const sel = $("presetSelect");
+  const prev = sel.value;
+  const names = t("presetNames");
+  sel.innerHTML = "";
+  Object.keys(names).forEach((id) => {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = names[id];
+    sel.appendChild(opt);
+  });
+  if (prev && names[prev]) sel.value = prev;
+}
+
+function loadDemo() {
+  const presets = t("presets");
+  const id = $("presetSelect").value || Object.keys(presets)[0];
+  const p = presets[id];
+  if (!p) return;
+  $("projName").value = p.name || "";
+  $("projDesc").value = p.desc || "";
+  $("bodyInput").value = p.body || "";
+  $("linkContainer").innerHTML = "";
+  (p.links && p.links.length ? p.links : []).forEach((l) => addLinkRow(l.title, l.url));
+  if (!p.links || !p.links.length) addLinkRow();
+  $("enableDisclaimer").checked = !!p.disclaimer;
+  $("disclaimerBox").value = p.disclaimer || "";
+  refreshPreview();
+}
+
+function clearAll() {
+  $("projName").value = "";
+  $("projDesc").value = "";
+  $("bodyInput").value = "";
+  $("linkContainer").innerHTML = "";
+  addLinkRow();
+  $("enableDisclaimer").checked = false;
+  $("disclaimerBox").value = "";
+  $("status").textContent = "";
+  refreshPreview();
+}
+
+/* ---------- 语言 ---------- */
+function applyLang() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+  });
+  $("langToggle").textContent = lang === "zh" ? "EN" : "中";
+  fillPresetOptions();
+  refreshPreview();
+}
+
+$("langToggle").onclick = () => {
+  lang = lang === "zh" ? "en" : "zh";
+  localStorage.setItem("readme-maker-lang", lang);
+  applyLang();
+};
+
+$("addLinkBtn").onclick = () => { addLinkRow(); refreshPreview(); };
+$("loadDemoBtn").onclick = loadDemo;
+$("clearBtn").onclick = clearAll;
+$("downloadBtn").onclick = download;
+
+["projName", "projDesc", "bodyInput", "disclaimerBox"].forEach((id) =>
+  $(id).addEventListener("input", refreshPreview)
+);
+$("enableDisclaimer").addEventListener("change", refreshPreview);
+
+addLinkRow();
+applyLang();
+</script>
+</body>
+</html>
