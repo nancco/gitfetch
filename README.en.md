@@ -1,6 +1,6 @@
 # GitFetch-Lazy HTML & README Generator
 
->[![Live Demo](https://img.shields.io/badge/Live--Demo-Online-22c55e?style=flat-square&logo=firefox)](https://nancco.github.io/gitfetch)
+[![Live Demo](https://img.shields.io/badge/Live--Demo-Online-22c55e?style=flat-square&logo=firefox)](https://nancco.github.io/gitfetch)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
 
