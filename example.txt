@@ -1,0 +1,49 @@
+# README.md Markdown Basic Guide | Super Easy
+
+# Match for README Generator Tool
+
+# Two choices: Use one-click generate OR learn to write manually
+
+## 1. Title Rules
+
+# H1 Main Title (Project Name)
+
+## H2 Subtitle (Most used: Features / Usage / Links / Disclaimer)
+
+### H3 Small Title (Rarely used)
+
+## 2. Normal Text
+
+Just type directly, no symbols needed.
+
+## 3. List Rules (Most common)
+
+Format: `- ` + content
+
+- Function one
+- Function two
+- Project advantages
+
+## 4. Link Format
+
+Format: [Display Text](URL)
+Example: [GitHub Repo](https://github.com/xxx)
+
+## 5. Bold Text
+
+**Important content here**
+
+## 6. General Disclaimer Template
+
+## Disclaimer
+
+This open-source project is only for personal learning and technical communication.
+All functions run locally offline for auxiliary purposes only.
+The author is not responsible for any risks caused by improper use.
+Do not use it for illegal purposes.
+
+# Final Tip
+
+1. Lazy mode: Use the web tool to generate README directly
+2. Study mode: Learn markdown grammar from this file and write manually
+3. This tool is only a shortcut, not a replacement for learning. Your choice!
