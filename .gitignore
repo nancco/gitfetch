@@ -1,0 +1,8 @@
+# 本地采集产物，不入库
+raw_collect*.json
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+#（注：内容由AI生成）
