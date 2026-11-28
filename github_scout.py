@@ -117,6 +117,7 @@ def main():
     print(f"\nDone. {len(raw_list)} entries saved to {OUTPUT_JSON}")
     print("Review: read README -> fill framework / platform / ui_lang -> set is_passed = true")
 
+    except Exception as err:
+    print(f"\n❌ mistake：{err}")
 
-if __name__ == "__main__":
-    main()
+   input("\n按回车关闭窗口……")
