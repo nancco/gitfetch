@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Release 直达工具</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0f1115; color: #e8eaed; min-height: 100vh; padding: 24px 16px 40px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 21px; font-weight: 700; }
+  .desc { font-size: 13px; color: #9aa0a6; margin-top: 8px; line-height: 1.6; }
+  .lang-btn {
+    border: 1px solid #3c4043; background: #1a1d23; color: #e8eaed;
+    border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .lang-btn:active { background: #262a31; }
+
+  .box { background: #1a1d23; border: 1px solid #262a31; border-radius: 14px; padding: 16px; margin-top: 18px; }
+  label { display: block; font-size: 12px; color: #9aa0a6; margin-bottom: 8px; }
+  input[type="text"], select {
+    width: 100%; padding: 13px 14px; font-size: 15px; border-radius: 10px;
+    border: 1px solid #30343b; background: #0f1115; color: #e8eaed; outline: none;
+  }
+  select { padding: 11px 12px; font-size: 14px; }
+  input[type="text"]:focus, select:focus { border-color: #3484ed; }
+
+  .row { display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 140px; }
+  .sub { margin-top: 14px; }
+  .hidden { display: none; }
+
+  .meta { margin-top: 14px; font-size: 13px; color: #c9ccd1; line-height: 1.8; }
+  .meta b { color: #8ab4f8; }
+  .err { color: #f28b82; }
+
+  .result { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .card { border: 1px solid #262a31; border-radius: 12px; padding: 14px; background: #0f1115; }
+  .card-title { font-size: 12px; color: #9aa0a6; margin-bottom: 8px; }
+  .link { font-size: 13px; color: #d3d6da; word-break: break-all; line-height: 1.6; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    flex: 1; text-align: center; text-decoration: none; font-size: 13px; cursor: pointer;
+    border-radius: 10px; padding: 10px 12px; border: 1px solid #30343b; background: transparent; color: #c9ccd1;
+  }
+  .btn-primary { background: #3484ed; border-color: #3484ed; color: #fff; }
+
+  .tool-entry { margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tool-entry a {
+    display: inline-flex; align-items: center; gap: 6px;
+    text-decoration: none;
+  }
+  .tool-title { font-size: 13px; color: #c9ccd1; }
+  .tool-arrow { font-size: 12px; color: #8ab4f8; }
+  .tool-sep { color: #3c4043; font-size: 12px; }
+
+  .tips { margin-top: 20px; font-size: 12px; color: #7b8087; line-height: 1.8; }
+  code { background: #23262d; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head-row">
+    <div>
+      <h1 data-i18n="title">仓库直达工具</h1>
+      <div class="desc" data-i18n="desc">粘贴 GitHub / Gitee 仓库链接（或直接输入 作者/仓库），按类型直达发布包、源码主页或在线网页，不用进仓库大海捞针。本工具不收集、不存储任何项目信息。</div>
+    </div>
+    <button class="lang-btn" id="langToggle">EN</button>
+  </div>
+
+  <div class="box">
+    <label data-i18n="labelRepo">仓库地址</label>
+    <input type="text" id="repoInput" data-i18n-placeholder="placeholder" placeholder="例如：github.com/owner/repo 或 owner/repo" autocomplete="off">
+
+    <div class="row">
+      <div>
+        <label data-i18n="labelType">目标类型</label>
+        <select id="typeSel">
+          <option value="release" data-i18n="type_release">Release 发布包</option>
+          <option value="repo" data-i18n="type_repo">源码 / 脚本</option>
+          <option value="web" data-i18n="type_web">在线网页</option>
+        </select>
+      </div>
+      <div>
+        <label data-i18n="labelSource">默认源（仅输入 作者/仓库 时生效）</label>
+        <select id="sourceSel">
+          <option value="github">GitHub</option>
+          <option value="gitee">Gitee</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" id="proxyRow">
+      <div>
+        <label data-i18n="labelProxy">GitHub 加速代理</label>
+        <select id="proxySel">
+          <option value="direct" data-i18n="proxy_direct">直连（不加代理）</option>
+          <option value="shturl" data-i18n="proxy_shturl">shturl.cc 加速</option>
+          <option value="ghproxy" data-i18n="proxy_ghproxy">ghproxy.com 加速</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sub hidden" id="customWebWrap">
+      <label data-i18n="labelCustomWeb">自定义网页地址（可选）</label>
+      <input type="text" id="customWeb" data-i18n-placeholder="placeholderCustomWeb" placeholder="留空则按 Pages 地址猜测" autocomplete="off">
+    </div>
+
+    <div class="meta" id="meta"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <div class="tool-entry">
+    <a href="html-maker.html">
+      <span class="tool-title" data-i18n="makerTitle">HTML 文件生成器</span>
+      <span class="tool-arrow" data-i18n="makerGo">→</span>
+    </a>
+    <span class="tool-sep">·</span>
+    <a href="readme-maker.html">
+      <span class="tool-title" data-i18n="maker2Title">README 生成器</span>
+      <span class="tool-arrow" data-i18n="maker2Go">→</span>
+    </a>
+  </div>
+
+  <div class="tips">
+    <div data-i18n="tips1">支持：完整链接、带 /releases、/tree/...、.git、问号参数的链接，以及纯 owner/repo。</div>
+    <div data-i18n="tips2">源码/脚本直达仓库主页；在线网页优先用你填写的地址，否则按 GitHub / Gitee Pages 规则猜测，未开启 Pages 时可能打不开。</div>
+    <div data-i18n="tips3">Gitee 公开仓库若强制登录查看 Release，属于 Gitee 本身限制，本工具无法绕过。</div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  zh: {
+    title: "仓库直达工具",
+    desc: "粘贴 GitHub / Gitee 仓库链接（或直接输入 作者/仓库），按类型直达发布包、源码主页或在线网页，不用进仓库大海捞针。本工具不收集、不存储任何项目信息。",
+    labelRepo: "仓库地址",
+    placeholder: "例如：github.com/owner/repo 或 owner/repo",
+    labelType: "目标类型",
+    type_release: "Release 发布包",
+    type_repo: "源码 / 脚本",
+    type_web: "在线网页",
+    labelSource: "默认源（仅输入 作者/仓库 时生效）",
+    labelProxy: "GitHub 加速代理",
+    proxy_direct: "直连（不加代理）",
+    proxy_shturl: "shturl.cc 加速",
+    proxy_ghproxy: "ghproxy.com 加速",
+    labelCustomWeb: "自定义网页地址（可选）",
+    placeholderCustomWeb: "留空则按 Pages 地址猜测",
+    metaSource: "识别到源",
+    metaOwner: "作者",
+    metaRepo: "仓库",
+    errEmpty: "请输入仓库地址",
+    errFormat: "无法识别格式，请用 域名/作者/仓库 或 作者/仓库",
+    cardOfficial: "官方 Release 页",
+    cardAcc: "加速 Release 页",
+    cardRepo: "仓库主页",
+    cardWeb: "在线网页",
+    btnOpen: "打开",
+    btnOpenAcc: "打开加速",
+    btnCopy: "复制",
+    copied: "已复制 ✓",
+    tips1: "支持：完整链接、带 /releases、/tree/...、.git、问号参数的链接，以及纯 owner/repo。",
+    tips2: "源码/脚本直达仓库主页；在线网页优先用你填写的地址，否则按 GitHub / Gitee Pages 规则猜测，未开启 Pages 时可能打不开。",
+    tips3: "Gitee 公开仓库若强制登录查看 Release，属于 Gitee 本身限制，本工具无法绕过。",
+    makerTitle: "HTML 文件生成器",
+    makerDesc: "粘贴代码，一键导出 .html 文件",
+    makerGo: "→",
+    maker2Title: "README 生成器",
+    maker2Go: "→"
+  },
+  en: {
+    title: "Repo Direct Link",
+    desc: "Paste a GitHub / Gitee repo URL (or owner/repo) and jump straight to releases, source home, or the live web app — no digging through the repo. This tool collects or stores no project info.",
+    labelRepo: "Repository URL",
+    placeholder: "e.g. github.com/owner/repo or owner/repo",
+    labelType: "Target type",
+    type_release: "Releases",
+    type_repo: "Source / Script",
+    type_web: "Live Web App",
+    labelSource: "Default source (only for owner/repo input)",
+    labelProxy: "GitHub proxy",
+    proxy_direct: "Direct (no proxy)",
+    proxy_shturl: "shturl.cc proxy",
+    proxy_ghproxy: "ghproxy.com proxy",
+    labelCustomWeb: "Custom web URL (optional)",
+    placeholderCustomWeb: "Leave blank to guess the Pages URL",
+    metaSource: "Source",
+    metaOwner: "Owner",
+    metaRepo: "Repo",
+    errEmpty: "Please enter a repository URL",
+    errFormat: "Unrecognized format. Use domain/owner/repo or owner/repo",
+    cardOfficial: "Official Releases",
+    cardAcc: "Accelerated Releases",
+    cardRepo: "Repository home",
+    cardWeb: "Live web app",
+    btnOpen: "Open",
+    btnOpenAcc: "Open proxy",
+    btnCopy: "Copy",
+    copied: "Copied ✓",
+    tips1: "Supports full URLs, links with /releases, /tree/..., .git, query params, and plain owner/repo.",
+    tips2: "Source/script opens the repo home; for web apps the custom URL wins, otherwise the GitHub / Gitee Pages URL is guessed and may fail if Pages is not enabled.",
+    tips3: "If Gitee forces login to view releases, that is Gitee's own limitation and cannot be bypassed here.",
+    makerTitle: "HTML File Maker",
+    makerDesc: "Paste code, export a .html file in one click",
+    makerGo: "→",
+    maker2Title: "README Maker",
+    maker2Go: "→"
+  }
+};
+
+const PROXIES = {
+  direct: "",
+  shturl: "https://shturl.cc//",
+  ghproxy: "https://ghproxy.com/"
+};
+
+let lang = localStorage.getItem("release-helper-lang") || "zh";
+const $ = (id) => document.getElementById(id);
+const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+
+function parseInput(raw) {
+  let s = (raw || "").trim();
+  if (!s) return { error: "errEmpty" };
+
+  s = s.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[?#]/)[0].replace(/\/+$/, "");
+
+  let source = null, owner = null, repo = null;
+  const mHost = s.match(/^(github\.com|gitee\.com)\/([^/]+)\/([^/]+)/i);
+  if (mHost) {
+    source = mHost[1].toLowerCase().includes("gitee") ? "gitee" : "github";
+    owner = mHost[2];
+    repo = mHost[3];
+  } else {
+    const mPlain = s.match(/^([^/]+)\/([^/]+)$/);
+    if (mPlain) {
+      source = $("sourceSel").value;
+      owner = mPlain[1];
+      repo = mPlain[2];
+    }
+  }
+
+  if (!owner || !repo) return { error: "errFormat" };
+  repo = repo.replace(/\.git$/i, "");
+  return { source, owner, repo };
+}
+
+function pagesUrl(parsed) {
+  const owner = parsed.owner.toLowerCase();
+  if (parsed.source === "gitee") {
+    return `https://${owner}.gitee.io/${parsed.repo}/`;
+  }
+  // 用户主页仓库 <owner>.github.io 直接指向根
+  if (parsed.repo.toLowerCase() === `${owner}.github.io`) {
+    return `https://${owner}.github.io/`;
+  }
+  return `https://${owner}.github.io/${parsed.repo}/`;
+}
+
+function buildTargets(parsed, type, customWeb) {
+  const host = parsed.source === "gitee" ? "gitee.com" : "github.com";
+  const home = `https://${host}/${parsed.owner}/${parsed.repo}`;
+
+  if (type === "repo") {
+    return { kind: "repo", main: home };
+  }
+  if (type === "web") {
+    const main = customWeb || pagesUrl(parsed);
+    return { kind: "web", main };
+  }
+  // release
+  const official = `${home}/releases`;
+  let accelerated = official;
+  if (parsed.source === "github") {
+    const prefix = PROXIES[$("proxySel").value];
+    accelerated = prefix ? prefix + official : official;
+  }
+  return { kind: "release", official, accelerated };
+}
+
+function render() {
+  const meta = $("meta"), result = $("result");
+  const type = $("typeSel").value;
+
+  // 代理行仅 Release 显示；自定义网页地址仅 Web 显示
+  $("proxyRow").classList.toggle("hidden", type !== "release");
+  $("customWebWrap").classList.toggle("hidden", type !== "web");
+
+  const parsed = parseInput($("repoInput").value);
+  if (parsed.error) {
+    meta.innerHTML = `<span class="err">${t(parsed.error)}</span>`;
+    result.innerHTML = "";
+    return;
+  }
+
+  const sourceName = parsed.source === "gitee" ? "Gitee" : "GitHub";
+  meta.innerHTML = `${t("metaSource")}：<b>${sourceName}</b> ｜ ${t("metaOwner")}：<b>${parsed.owner}</b> ｜ ${t("metaRepo")}：<b>${parsed.repo}</b>`;
+
+  const customWeb = $("customWeb").value.trim();
+  const target = buildTargets(parsed, type, customWeb);
+
+  if (target.kind === "release") {
+    const showAcc = parsed.source === "github" && $("proxySel").value !== "direct";
+    result.innerHTML = `
+      <div class="card">
+        <div class="card-title">${t("cardOfficial")}</div>
+        <div class="link">${target.official}</div>
+        <div class="btns">
+          <a class="btn btn-primary" href="${target.official}" target="_blank" rel="noopener">${t("btnOpen")}</a>
+          <button class="btn" data-copy="${target.official}">${t("btnCopy")}</button>
+        </div>
+      </div>
+      ${showAcc ? `
+      <div class="card">
+        <div class="card-title">${t("cardAcc")}</div>
+        <div class="link">${target.accelerated}</div>
+        <div class="btns">
+          <a class="btn btn-primary" href="${target.accelerated}" target="_blank" rel="noopener">${t("btnOpenAcc")}</a>
+          <button class="btn" data-copy="${target.accelerated}">${t("btnCopy")}</button>
+        </div>
+      </div>` : ""}
+    `;
+  } else {
+    const cardTitle = target.kind === "repo" ? t("cardRepo") : t("cardWeb");
+    result.innerHTML = `
+      <div class="card">
+        <div class="card-title">${cardTitle}</div>
+        <div class="link">${target.main}</div>
+        <div class="btns">
+          <a class="btn btn-primary" href="${target.main}" target="_blank" rel="noopener">${t("btnOpen")}</a>
+          <button class="btn" data-copy="${target.main}">${t("btnCopy")}</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); document.body.removeChild(ta);
+  }
+  btn.textContent = t("copied");
+  setTimeout(() => (btn.textContent = t("btnCopy")), 1200);
+}
+
+function applyLang() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+  });
+  $("langToggle").textContent = lang === "zh" ? "EN" : "中";
+  render();
+}
+
+$("langToggle").onclick = () => {
+  lang = lang === "zh" ? "en" : "zh";
+  localStorage.setItem("release-helper-lang", lang);
+  applyLang();
+};
+
+$("repoInput").addEventListener("input", render);
+$("typeSel").addEventListener("change", render);
+$("sourceSel").addEventListener("change", render);
+$("proxySel").addEventListener("change", render);
+$("customWeb").addEventListener("input", render);
+$("result").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-copy]");
+  if (btn) copyText(btn.dataset.copy, btn);
+});
+
+applyLang();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
