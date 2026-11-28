@@ -3,6 +3,9 @@
 
 **[English](./README.en.md) | 中文**
 
+>[![Live Demo](https://img.shields.io/badge/Live--Demo-Online-22c55e?style=flat-square&logo=firefox)](https://nancco.github.io/gitfetch)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+
 > 给 GitHub 小白、编程新手、摸鱼懒人准备的偷懒小工具。
 > 不想改后缀、不想背 Markdown 符号？拿来直接用！
 
